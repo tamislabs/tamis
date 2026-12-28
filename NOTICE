@@ -1,0 +1,6 @@
+Tamis
+Copyright (c) 2026 The Tamis authors. The code in this repository is licensed under the MIT License (see LICENSE).
+
+The model weights are distributed separately on Hugging Face (tamislabs/tamis) under the Apache License 2.0. They
+were fine-tuned from Alibaba-NLP/gte-reranker-modernbert-base (Apache-2.0). Credits for the datasets used to train
+them are in the NOTICE file that ships with the weights.

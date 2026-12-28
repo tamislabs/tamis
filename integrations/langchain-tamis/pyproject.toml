@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "langchain-tamis"
+version = "0.1.0.dev0"
+description = "LangChain integration for Tamis: question-aware, extractive compression of retrieved documents"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["tamis>=0.1.0.dev0", "langchain-core>=0.3,<2"]
+keywords = ["langchain", "rag", "retriever", "reranker", "context compression", "prompt compression"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["langchain_tamis"]
+
+[tool.setuptools.package-data]
+langchain_tamis = ["py.typed"]

@@ -1,0 +1,85 @@
+name: release
+
+# Publishes to PyPI when a GitHub release is published, with PyPI trusted publishing (no API token stored here).
+# One-time setup before the first release, both by the maintainer:
+#   1. On PyPI, project "tamis" -> Publishing -> add a trusted publisher: owner tamislabs, repository tamis,
+#      workflow release.yml, environment pypi.
+#   2. On GitHub, Settings -> Environments -> new environment "pypi" with a required reviewer, so every upload
+#      waits for a maintainer's approval.
+# The release tag must match the package version: tag v0.1.0 for version = "0.1.0" in pyproject.toml.
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check that the tag matches the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python - <<'PY'
+          import os, sys, tomllib
+          version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          tag = os.environ["TAG"]
+          if tag != f"v{version}":
+              sys.exit(f"tag {tag} does not match version {version} (expected v{version})")
+          PY
+      - name: Build the sdist and wheel
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  test-wheel:
+    # Install the built wheel (not the source tree) and run the fast tests against it.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Install the wheel with CPU-only torch
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install dist/*.whl pytest
+      - name: Run the fast tests against the installed wheel
+        run: |
+          mkdir empty && cd empty
+          pytest ../tests/test_basic.py -q -p no:cacheprovider
+      - name: Run the slow tests with the published weights (hash, score fingerprint, a real compression)
+        env:
+          TAMIS_TEST_MODEL: tamislabs/tamis
+        run: |
+          cd empty
+          pytest ../tests/test_real_model.py -q -p no:cacheprovider
+
+  publish:
+    needs: [build, test-wheel]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/tamis/
+    permissions:
+      id-token: write   # for trusted publishing; nothing else
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

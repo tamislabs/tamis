@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tamis"
+version = "0.1.0.dev0"
+description = "Question-aware, extractive context compression for LLMs"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.21", "torch>=2.1", "transformers>=4.48"]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["llm", "rag", "context compression", "prompt compression", "retrieval", "agents"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing",
+]
+
+# TBD before release: add "Paper" (arXiv) and "Homepage" (site domain) once they exist.
+[project.urls]
+Repository = "https://github.com/tamislabs/tamis"
+Issues = "https://github.com/tamislabs/tamis/issues"
+Changelog = "https://github.com/tamislabs/tamis/blob/main/CHANGELOG.md"
+Model = "https://huggingface.co/tamislabs/tamis"
+
+[project.optional-dependencies]
+langchain = ["langchain-core>=0.3"]
+llama-index = ["llama-index-core>=0.11"]
+tiktoken = ["tiktoken>=0.7"]
+test = ["pytest>=7"]
+
+[project.scripts]
+tamis = "tamis.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tamis = ["py.typed"]

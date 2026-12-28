@@ -1,0 +1,48 @@
+name: Compression dropped my answer
+description: Tamis left out something the question needed.
+labels: ["compression-quality"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! A reproducible example lets us find the cause. Please remove anything private before posting.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: The exact question passed to Tamis.
+    validations:
+      required: true
+  - type: textarea
+    id: passages
+    attributes:
+      label: Passages
+      description: The passages or document you passed (or a link to a gist). Keep their order.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: budget
+    attributes:
+      label: Ratio or token budget
+      placeholder: "ratio=10, or target_tokens=800 with tokenizer='gpt-4o'"
+    validations:
+      required: true
+  - type: textarea
+    id: kept
+    attributes:
+      label: What Tamis kept
+      description: The value of `out.text`.
+      render: text
+  - type: textarea
+    id: missing
+    attributes:
+      label: What was missing
+      description: The sentence or words the answer needed.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and device
+      placeholder: "tamis 0.1.0, transformers 4.57, torch 2.5, Python 3.12, macOS, device=mps"

@@ -1,0 +1,30 @@
+name: Bug report
+description: An error, a crash, or behaviour that does not match the docs.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Code to reproduce
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: traceback
+    attributes:
+      label: Error message or traceback
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and device
+      placeholder: "tamis 0.1.0, transformers 4.57, torch 2.5, Python 3.12, Ubuntu 24.04, CPU"
+    validations:
+      required: true

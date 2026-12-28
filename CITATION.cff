@@ -1,0 +1,17 @@
+# TBD before the repo goes public: author names (owner's decision; the paper's author block is still open),
+# the repository URL, and a preferred-citation block for the arXiv paper.
+cff-version: 1.2.0
+message: "If you use Tamis, please cite it as below."
+title: "Tamis: question-aware, extractive context compression"
+type: software
+authors:
+  - name: "The Tamis authors"
+license: MIT
+version: 0.1.0.dev0
+repository-code: "https://github.com/tamislabs/tamis"
+url: "https://huggingface.co/tamislabs/tamis"
+keywords:
+  - context compression
+  - prompt compression
+  - retrieval-augmented generation
+  - llm
