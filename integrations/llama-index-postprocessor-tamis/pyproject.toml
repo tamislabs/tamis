@@ -7,7 +7,7 @@ name = "llama-index-postprocessor-tamis"
 version = "0.1.0.dev0"
 description = "LlamaIndex node postprocessor for Tamis: question-aware, extractive compression of retrieved nodes"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["tamis>=0.1.0.dev0", "llama-index-core>=0.12,<0.15"]

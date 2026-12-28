@@ -7,7 +7,7 @@ name = "langchain-tamis"
 version = "0.1.0.dev0"
 description = "LangChain integration for Tamis: question-aware, extractive compression of retrieved documents"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["tamis>=0.1.0.dev0", "langchain-core>=0.3,<2"]

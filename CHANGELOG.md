@@ -2,7 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
-First public release.
+First public release. Python 3.10 to 3.13 (3.9 is past its end of life and is not supported).
 
 - `compress(question, passages, ratio=10)` and `Tamis(...)`: question-aware, extractive compression with one
   149M-parameter encoder (weights: [tamislabs/tamis](https://huggingface.co/tamislabs/tamis), Apache-2.0).
