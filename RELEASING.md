@@ -14,10 +14,16 @@ stored anywhere, and every upload waits for a maintainer's approval in the `pypi
    ```
    The second line downloads the published weights once and checks their hash, their scores on a fixed example and
    one real compression. It must pass before you tag.
-4. Commit, then tag and publish a GitHub release named after the version (`v0.1.1` for `0.1.1`). The workflow checks
-   that the tag matches the version, builds, tests the built wheel, runs the slow test with the published weights, and
-   waits for your approval before uploading.
-5. After the upload, install from PyPI in a fresh environment and run `examples/quickstart.py`.
+4. Commit and push, then push a tag named after the version (`v0.1.1` for `0.1.1`):
+   ```bash
+   git tag v0.1.1 && git push origin v0.1.1
+   ```
+   The tag starts the test workflow (`tests.yml`: Linux and Windows on Python 3.10 to 3.13, macOS, both adapters).
+   Pushes to `main` don't run it; to test `main` without a tag, use Actions → tests → Run workflow.
+5. When the tag's test run is green, publish a GitHub release from that tag. The release workflow checks that the tag
+   matches the version, builds, tests the built wheel, runs the slow test with the published weights, and waits for
+   your approval before uploading.
+6. After the upload, install from PyPI in a fresh environment and run `examples/quickstart.py`.
 
 ## A same-day fix (0.1.x)
 

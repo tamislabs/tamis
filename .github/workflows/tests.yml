@@ -1,8 +1,12 @@
 name: tests
 
+# Runs on version tags, on pull requests and by hand (Actions -> tests -> Run workflow), not on every push to main.
+# A release waits for its tag's run: approve the PyPI upload (release.yml) only once this run is green.
 on:
   push:
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   fast:
