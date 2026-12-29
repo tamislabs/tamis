@@ -21,7 +21,7 @@ from your text, so your LLM reads a tenth of the tokens and nothing is reworded 
 </p>
 
 ```bash
-pip install tamis
+pip install git+https://github.com/tamislabs/tamis   # pre-release; `pip install tamis` once it is on PyPI
 ```
 
 On Linux without a GPU, install the CPU-only PyTorch build first. It skips about 2 GB of CUDA libraries:
@@ -49,9 +49,6 @@ Refunds: Monthly plans can be cancelled at any time; you keep access until the e
 Every kept piece points back to its place in your text: `out.spans` holds `(passage, start, end)` character ranges,
 for example the range in passage 1 that reads exactly "Annual plans can be refunded in full within 30 days of purchase
 or renewal."
-
-> **Pre-release.** Until the package is on PyPI, install it from GitHub:
-> `pip install git+https://github.com/tamislabs/tamis`
 
 ## Why Tamis
 
