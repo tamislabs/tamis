@@ -124,6 +124,19 @@ One `Tamis` runs model passes in `compress()`: give each thread its own, or shar
 `min_input_tokens` (default 0: every input is compressed) and `fail_open` (default `True`: on an error the input
 comes back unchanged) work on `Tamis(...)` and on `compress(...)` alike.
 
+**When nothing is relevant.** Every result carries `out.relevance`, from 0 to 1: the model's score for the best
+sentence in the input. Under 0.5, the model found nothing the question needs. Pass `min_relevance=0.5` to get an
+empty result (`out.text == ""`, `out.kept_tokens == 0`) in that case instead of a full budget of the least bad
+sentences; your app can then answer "not found" or search again. With `min_relevance` set, every input is scored,
+also ones that are short or already fit the budget. The 0.5 point comes from training (the model learned to weigh
+each sentence against a fixed "nothing here" option); it was not tuned on any test data.
+
+```python
+out = tamis.compress(question, passages, ratio=10)
+if not out.relevant:
+    ...  # nothing in the passages answers the question
+```
+
 **LangChain.** `pip install "tamis[langchain]"` (or `pip install langchain-tamis`)
 
 ```python
@@ -144,6 +157,9 @@ from tamis.integrations.llama_index import TamisPostprocessor
 query_engine = index.as_query_engine(similarity_top_k=10, node_postprocessors=[TamisPostprocessor(ratio=10)])
 ```
 
+Both adapters take `min_relevance` too: with it, nothing comes back when nothing retrieved is relevant. Each kept
+document or node carries `tamis_relevance` in its metadata.
+
 **Command line.**
 
 ```bash
@@ -162,6 +178,8 @@ tamis download            # fetch the model ahead of time (e.g. in a Docker buil
 | `out.full_tokens`, `out.kept_tokens`, `out.saved_tokens` | token counts |
 | `out.ratio` | the compression achieved, `full_tokens / kept_tokens` (the `ratio=` you pass is the target) |
 | `out.skipped` | `None`, or why the input came back unchanged, one of: `"short"` (under `min_input_tokens`), `"fits"` (already within the budget), `"error: ..."` (with `fail_open`) |
+| `out.relevance`, `out.relevant` | how strongly the input holds something the question needs, 0 to 1 (not a calibrated probability), and whether it reaches 0.5; `None` when the input was not scored (an error, or `"short"`/`"fits"` without `min_relevance`) |
+| `out.passage_relevance` | the same per input passage, aligned with your input (`None` for an empty passage) |
 | `out.to_dict()` | all of the above, JSON-ready |
 
 `out.meta` holds timing details for debugging; it is not part of the stable API and may change in any release.
@@ -197,7 +215,8 @@ use as experimental: the `"tool"` key's behaviour may change in a minor release.
 - **Untested inputs.** It was tested on English prose and technical prose (retrieved passages and long documents).
   Code files, JSON, tables and other languages have not been tested yet; agent tool outputs only on development
   data (above).
-- **When less would do.** Tamis always fills the budget you give it, even when little of the context is relevant.
+- **When less would do.** Tamis fills the budget you give it, even when little of the context is relevant; only
+  when nothing is relevant can it return less (`min_relevance`, above).
 
 ## Development
 

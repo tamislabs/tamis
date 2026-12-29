@@ -433,3 +433,159 @@ def test_version_matches_pyproject():
         pytest.skip("no pyproject.toml next to the tests")
     version = re.search(r'^version = "([^"]+)"', open(path).read(), re.M).group(1)
     assert tamis.__version__ == version
+
+
+# ---------------------------------------------------------------- relevance ("nothing here is relevant")
+
+class ChannelEncoder:
+    """Raw channels like the model's: a sentence's logit is 4 per shared question word minus 2, so a sentence sharing
+    no question word sits under the null point (logit 0)."""
+
+    def channels(self, question, items):
+        q = content_words(question)
+        sent = []
+        for it in items:
+            sc = np.full(len(it), np.nan)
+            for _, s, e in item_sentences(it):
+                sc[s:e] = 4.0 * len(content_words(it[s:e]) & q) - 2.0
+            sent.append(sc.astype(np.float16))
+        return sent, [x.copy() for x in sent]
+
+
+class ScoresOnly:
+    """The same encoder seen only through scores(): what selection used before relevance existed."""
+
+    def scores(self, question, items):
+        from tamis._model import zmix
+        return zmix(*ChannelEncoder().channels(question, items))
+
+
+def sig(v):
+    return 1 / (1 + np.exp(-v))
+
+
+def test_relevance_is_reported_and_selection_is_unchanged():
+    out = tamis(_encoder=ChannelEncoder()).compress(Q, [P1, P2, P3], ratio=4)
+    ref = tamis(_encoder=ScoresOnly()).compress(Q, [P1, P2, P3], ratio=4)
+    assert out.text == ref.text and out.spans == ref.spans  # the channels path selects exactly as before
+    assert ref.relevance is None and ref.relevant is None and ref.passage_relevance is None
+    best = max(4.0 * len(content_words(s) & content_words(Q)) - 2.0
+               for p in (P1, P2, P3) for s in [p[a:b] for _, a, b in item_sentences(p)])
+    assert out.relevant is True and abs(out.relevance - sig(best)) < 1e-3
+    assert len(out.passage_relevance) == 3 and out.passage_relevance[0] > out.passage_relevance[2]
+    d = out.to_dict()
+    assert d["relevant"] is True and d["relevance"] == round(out.relevance, 4) and len(d["passage_relevance"]) == 3
+    json.dumps(d)
+
+
+def test_min_relevance_returns_nothing_when_nothing_is_relevant():
+    q = "What is the boiling point of mercury?"  # shares no word with the passages: every logit is -2
+    filled = tamis(_encoder=ChannelEncoder()).compress(q, [P1, P2, P3], ratio=4)
+    assert filled.text and filled.relevant is False and abs(filled.relevance - sig(-2.0)) < 1e-3  # default: fills
+    out = tamis(_encoder=ChannelEncoder(), min_relevance=0.5).compress(q, [P1, P2, P3], ratio=4)
+    assert out.text == "" and str(out) == "" and out.passages == ["", "", ""] and out.spans == []
+    assert out.kept_tokens == 0 and out.skipped is None and out.relevant is False
+    assert out.full_tokens == filled.full_tokens and out.budget == filled.budget
+    kept = tamis(_encoder=ChannelEncoder(), min_relevance=0.5).compress(Q, [P1, P2, P3], ratio=4)
+    assert kept.text == tamis(_encoder=ChannelEncoder()).compress(Q, [P1, P2, P3], ratio=4).text
+
+
+def test_min_relevance_scores_inputs_that_fit_or_are_short():
+    q_off = "What is the boiling point of mercury?"
+    plain = tamis(_encoder=ChannelEncoder()).compress(Q, [P1, P2, P3], ratio=1)
+    assert plain.skipped == "fits" and plain.relevance is None  # not scored without min_relevance
+    fits = tamis(_encoder=ChannelEncoder(), min_relevance=0.5).compress(Q, [P1, P2, P3], ratio=1)
+    assert fits.skipped == "fits" and fits.relevant is True and fits.text == plain.text
+    off = tamis(_encoder=ChannelEncoder(), min_relevance=0.5).compress(q_off, [P1, P2, P3], ratio=1)
+    assert off.text == "" and off.relevant is False
+    short = tamis(_encoder=ChannelEncoder(), min_relevance=0.5, min_input_tokens=10_000).compress(q_off, [P1, P2], ratio=4)
+    assert short.text == "" and short.relevant is False
+    short_ok = tamis(_encoder=ChannelEncoder(), min_relevance=0.5, min_input_tokens=10_000).compress(Q, [P1, P2], ratio=4)
+    assert short_ok.skipped == "short" and short_ok.relevant is True
+
+
+def test_relevance_edge_cases():
+    out = tamis(_encoder=ChannelEncoder()).compress(Q, [P1, "", P3], ratio=4)
+    assert out.passage_relevance[1] is None and out.passage_relevance[0] is not None
+    no_channels = tamis(_encoder=FakeEncoder(), min_relevance=0.5).compress(Q, [P1, P2, P3], ratio=4)
+    assert no_channels.text and no_channels.relevance is None  # an encoder without raw scores never drops input
+    broken = tamis(_encoder=Broken(), min_relevance=0.5).compress(Q, [P1, P2, P3], ratio=4)
+    assert broken.skipped.startswith("error") and broken.relevance is None and broken.text
+    for bad in (-0.1, 1.5, "0.5"):
+        with pytest.raises(ValueError):
+            tamis(min_relevance=bad)
+
+
+def test_compress_function_min_relevance():
+    import tamis.core as core
+    core._LOADED[("channels", None, None)] = tamis(_encoder=ChannelEncoder())
+    try:
+        off = core.compress("What is the boiling point of mercury?", [P1, P2, P3], ratio=4, model="channels",
+                            min_relevance=0.5)
+        assert off.text == "" and off.relevant is False
+        assert core._LOADED[("channels", None, None)].min_relevance is None  # the cached instance is unchanged
+        on = core.compress(Q, [P1, P2, P3], ratio=4, model="channels")
+        assert on.text and on.relevant is True
+        with pytest.raises(ValueError):
+            core.compress(Q, [P1, P2, P3], model="channels", min_relevance=-1)
+    finally:
+        core._LOADED.pop(("channels", None, None), None)
+
+
+def _channel_tamis():
+    """Stands in for the Tamis class inside an adapter or the CLI: passes min_relevance on, raw channels, no model."""
+    def make(model=None, device=None, tokenizer=None, min_input_tokens=0, min_relevance=None, **kw):
+        return tamis(_encoder=ChannelEncoder(), min_input_tokens=min_input_tokens, min_relevance=min_relevance)
+    return make
+
+
+def test_langchain_min_relevance(monkeypatch):
+    pytest.importorskip("langchain_core")
+    from langchain_core.documents import Document
+    import tamis.integrations.langchain as lc
+    monkeypatch.setattr(lc, "Tamis", _channel_tamis())
+    docs = [Document(page_content=P1), Document(page_content=P2), Document(page_content=P3)]
+    off = "What is the boiling point of mercury?"
+    assert lc.TamisCompressor(ratio=3, min_relevance=0.5).compress_documents(docs, off) == []  # nothing relevant
+    assert lc.TamisCompressor(ratio=3).compress_documents(docs, off)  # default: the budget is filled
+    out = lc.TamisCompressor(ratio=3, min_relevance=0.5).compress_documents(docs, Q)
+    assert out and all(0 <= d.metadata["tamis_relevance"] <= 1 for d in out)
+
+    class Fixed(lc.BaseRetriever):
+        docs: list
+
+        def _get_relevant_documents(self, query, *, run_manager):
+            return self.docs
+
+    assert lc.TamisRetriever(base_retriever=Fixed(docs=docs), ratio=3, min_relevance=0.5).invoke(off) == []
+    shared = tamis(_encoder=ChannelEncoder(), min_relevance=0.5)  # tamis=: the shared instance's settings apply
+    assert lc.TamisCompressor(ratio=3, tamis=shared).compress_documents(docs, off) == []
+
+
+def test_llama_index_min_relevance(monkeypatch):
+    pytest.importorskip("llama_index.core")
+    from llama_index.core.schema import NodeWithScore, QueryBundle, TextNode
+    import tamis.integrations.llama_index as li
+    monkeypatch.setattr(li, "Tamis", _channel_tamis())
+    nodes = [NodeWithScore(node=TextNode(text=t), score=1.0) for t in (P1, P2, P3)]
+    off = QueryBundle("What is the boiling point of mercury?")
+    assert li.TamisPostprocessor(ratio=3, min_relevance=0.5).postprocess_nodes(nodes, query_bundle=off) == []
+    out = li.TamisPostprocessor(ratio=3, min_relevance=0.5).postprocess_nodes(nodes, query_bundle=QueryBundle(Q))
+    assert out and all("tamis_relevance" in n.node.excluded_llm_metadata_keys for n in out)
+
+
+def test_cli_min_relevance(monkeypatch, tmp_path, capsys):
+    import tamis.cli as cli
+    import tamis.core as core
+    monkeypatch.setattr(core, "Tamis", _channel_tamis())
+    files = []
+    for i, p in enumerate((P1, P2, P3)):
+        f = tmp_path / f"p{i}.txt"
+        f.write_text(p)
+        files.append(str(f))
+    assert cli.main(["-q", "What is the boiling point of mercury?", "--min-relevance", "0.5", "--json"] + files) == 0
+    d = json.loads(capsys.readouterr().out)
+    assert d["text"] == "" and d["relevant"] is False and d["kept_tokens"] == 0
+    assert cli.main(["-q", Q, "--min-relevance", "0.5", "--stats"] + files) == 0
+    io = capsys.readouterr()
+    assert "encore" in io.out and "relevance" in io.err

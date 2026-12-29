@@ -50,6 +50,9 @@ def main(argv=None):
     ap.add_argument("--tokenizer", help="count tokens like your LLM, e.g. gpt-4o or a Hugging Face tokenizer id")
     ap.add_argument("--min-input-tokens", type=int, default=0, metavar="N",
                     help="return inputs of at most N tokens unchanged (default 0: compress everything)")
+    ap.add_argument("--min-relevance", type=float, metavar="R",
+                    help="print nothing when the input's relevance is under R (0.5 = the model's own 'nothing "
+                    "here' point); the relevance is in --json and --stats either way")
     ap.add_argument("--json", action="store_true", help="print the whole result as JSON")
     ap.add_argument("--stats", action="store_true", help="print token counts to standard error")
     a = ap.parse_args(argv)
@@ -62,14 +65,15 @@ def main(argv=None):
     from .core import Tamis
     try:
         t = Tamis(a.model, device=a.device, tokenizer=a.tokenizer, revision=a.revision,
-                  min_input_tokens=a.min_input_tokens)
+                  min_input_tokens=a.min_input_tokens, min_relevance=a.min_relevance)
         out = t.compress(a.question, passages, ratio=a.ratio, target_tokens=a.tokens)
     except (ValueError, OSError) as e:
         ap.error(str(e))
     print(json.dumps(out.to_dict(), ensure_ascii=False, indent=1) if a.json else out.text)
     if a.stats:
         print(f"tokens: {out.full_tokens} -> {out.kept_tokens} (budget {out.budget}, {out.ratio:.1f}x"
-              f"{', unchanged: ' + out.skipped if out.skipped else ''}, {out.seconds:.2f} s)", file=sys.stderr)
+              f"{', unchanged: ' + out.skipped if out.skipped else ''}, {out.seconds:.2f} s"
+              f"{'' if out.relevance is None else f', relevance {out.relevance:.2f}'})", file=sys.stderr)
     return 0
 
 

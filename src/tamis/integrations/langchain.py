@@ -13,8 +13,9 @@ Or, as a document compressor (with langchain-classic's ContextualCompressionRetr
 The retrieved documents are read together with the query and compressed under one shared budget, in retrieval order.
 Documents with nothing kept are dropped. Each kept document keeps its metadata and id, plus 'tamis_spans' (the
 (start, end) character ranges of its original page_content that the kept text quotes) and 'tamis_skipped' (None, or
-why the input came back unchanged). A metadata 'title' is used, and kept in front of the text (use_titles=False to
-turn that off).
+why the input came back unchanged) and 'tamis_relevance' (the document's relevance to the query, 0 to 1). A metadata
+'title' is used, and kept in front of the text (use_titles=False to turn that off). With min_relevance (e.g. 0.5),
+no documents come back when nothing retrieved is relevant to the query.
 """
 from typing import Any, List, Optional, Sequence
 
@@ -38,16 +39,19 @@ class TamisCompressor(BaseDocumentCompressor):
     use_titles: bool = True
     keep_empty: bool = False             # keep documents with nothing kept (empty page_content) instead of dropping them
     min_input_tokens: int = MIN_INPUT_TOKENS  # inputs this small come back unchanged (default 0: compress everything)
+    min_relevance: Optional[float] = None  # no documents when nothing is relevant (0.5 = the model's own point)
     tamis: Optional[Any] = None          # an already loaded tamis.Tamis to share
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid")
     _t: Any = PrivateAttr(default=None)
 
     def _get(self) -> Tamis:
         if self._t is None:
-            # with tamis= the shared instance's own settings apply (model, device, tokenizer, min_input_tokens)
+            # with tamis= the shared instance's own settings apply (model, device, tokenizer, min_input_tokens,
+            # min_relevance)
             self._t = self.tamis if self.tamis is not None else Tamis(self.model, device=self.device,
                                                                       tokenizer=self.tokenizer,
-                                                                      min_input_tokens=self.min_input_tokens)
+                                                                      min_input_tokens=self.min_input_tokens,
+                                                                      min_relevance=self.min_relevance)
         return self._t
 
     def compress_documents(self, documents: Sequence[Document], query: str,
@@ -65,6 +69,7 @@ class TamisCompressor(BaseDocumentCompressor):
             meta = dict(d.metadata or {})
             meta["tamis_spans"] = [(s, e) for j, s, e in res.spans if j == i and s >= 0]
             meta["tamis_skipped"] = res.skipped
+            meta["tamis_relevance"] = res.passage_relevance[i] if res.passage_relevance else None
             out.append(Document(page_content=kept, metadata=meta, id=getattr(d, "id", None)))
         return out
 
@@ -86,6 +91,7 @@ class TamisRetriever(BaseRetriever):
     use_titles: bool = True
     keep_empty: bool = False
     min_input_tokens: int = MIN_INPUT_TOKENS
+    min_relevance: Optional[float] = None
     tamis: Optional[Any] = None          # an already loaded tamis.Tamis to share
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid")
 
@@ -94,7 +100,7 @@ class TamisRetriever(BaseRetriever):
             self.compressor = TamisCompressor(ratio=self.ratio, target_tokens=self.target_tokens, model=self.model,
                                               device=self.device, tokenizer=self.tokenizer, use_titles=self.use_titles,
                                               keep_empty=self.keep_empty, min_input_tokens=self.min_input_tokens,
-                                              tamis=self.tamis)
+                                              min_relevance=self.min_relevance, tamis=self.tamis)
         return self.compressor
 
     def _get_relevant_documents(self, query: str, *, run_manager: CallbackManagerForRetrieverRun) -> List[Document]:

@@ -11,9 +11,12 @@ First public release. Python 3.10 to 3.13 (3.9 is past its end of life and is no
 - Accepts strings, `{"title", "text"}` dicts, one long document, and LangChain, LlamaIndex or Haystack documents.
 - `CompressResult` with the kept text, kept text per passage, character spans back into the input, token counts and
   `skipped` (why an input came back unchanged).
+- `CompressResult.relevance`, `.relevant` and `.passage_relevance`: whether the input holds anything the question
+  needs (the model's best sentence score, 0.5 = its own "nothing here" point). `min_relevance` on `Tamis` and
+  `compress` (command line: `--min-relevance`) returns an empty result below it; default off.
 - Fail-open by default: on any error the input is returned unchanged. `min_input_tokens` (default 0) and `fail_open`
   work on `Tamis`, `compress`, both adapters (`min_input_tokens`) and the command line (`--min-input-tokens`).
-- Stable: the `CompressResult` fields listed in the README and the `skipped` values (`short`, `fits`, `error: ...`).
+- Stable: the `CompressResult` fields listed in the README (relevance included) and the `skipped` values (`short`, `fits`, `error: ...`).
   Not stable: `CompressResult.meta` and the experimental `{"tool": ...}` input.
 - The default weights are pinned to the Hugging Face commit this release was tested with; `revision=` and
   `--revision` load another.
