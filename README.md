@@ -50,8 +50,8 @@ Every kept piece points back to its place in your text: `out.spans` holds `(pass
 for example the range in passage 1 that reads exactly "Annual plans can be refunded in full within 30 days of purchase
 or renewal."
 
-> **Pre-release.** The model weights are not published yet. Until they are, pass a local model folder:
-> `compress(..., model="/path/to/model")`, `Tamis("/path/to/model")`, or `TAMIS_MODEL=/path/to/model`.
+> **Pre-release.** Until the package is on PyPI, install it from GitHub:
+> `pip install git+https://github.com/tamislabs/tamis`
 
 ## Why Tamis
 
@@ -89,7 +89,7 @@ newer than any model's training data (reader Qwen3-4B-Instruct-2507; every metho
 (reimplemented) keeps more tokens than the budget from 20× up; its 100× point is a median of about 48×. At the size Comp-H picks for
 itself, about 3% of the tokens, the two tie. On 419 questions reworded to share few words with the evidence, Tamis
 ties Comp-H at 10× (93.6 vs 91.9, not significant) and keeps all the evidence more often (98.1% vs 93.3%). More in
-the [model card](https://huggingface.co/tamislabs/tamis) and the paper (TBD: arXiv link).
+the [model card](https://huggingface.co/tamislabs/tamis); a paper is in preparation.
 
 ## Use it your way
 
@@ -214,14 +214,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY
 
 ## Citation
 
-```bibtex
-@misc{tamis2026,
-  title  = {Tamis: Question-Aware Extractive Context Compression},
-  author = {TBD},
-  year   = {2026},
-  note   = {TBD: arXiv identifier}
-}
-```
+A paper is in preparation; a citation will be added when it is on arXiv. Until then, GitHub's "Cite this repository"
+uses [CITATION.cff](CITATION.cff).
 
 ## License
 

@@ -23,7 +23,7 @@ def download(argv):
     a = ap.parse_args(argv)
     model, revision = resolve_model(a.model, a.revision)
     if not model:
-        ap.error("no model id given (the default weights are not published yet)")
+        ap.error("no model id given")
     if os.path.isdir(model):
         print(f"{model} is a local folder: nothing to download")
         return 0

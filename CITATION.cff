@@ -1,5 +1,4 @@
-# TBD before the repo goes public: author names (owner's decision; the paper's author block is still open),
-# the repository URL, and a preferred-citation block for the arXiv paper.
+# A preferred-citation block for the paper will be added when it is on arXiv.
 cff-version: 1.2.0
 message: "If you use Tamis, please cite it as below."
 title: "Tamis: question-aware, extractive context compression"

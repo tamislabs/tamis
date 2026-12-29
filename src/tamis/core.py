@@ -8,14 +8,12 @@ from ._inputs import Layout
 from ._select import compress_scored, count_blocks
 
 # The weights used when no model is given: $TAMIS_MODEL, else DEFAULT_MODEL (a Hugging Face id, downloaded once and
-# cached). The weights are not published yet, so DEFAULT_MODEL is empty and a local folder is needed for now.
-# At upload it becomes "tamislabs/tamis" with a pinned revision (release checklist); kept empty until then so the
-# error below stays clear instead of a download failure.
-DEFAULT_MODEL = ""
+# cached).
+DEFAULT_MODEL = "tamislabs/tamis"
 # The Hugging Face commit of DEFAULT_MODEL that this release was tested with. It is used whenever DEFAULT_MODEL is
 # loaded without an explicit revision, so a later upload to the same repo never changes this release's output.
-# Set at upload together with DEFAULT_MODEL; empty means the latest commit.
-DEFAULT_REVISION = ""
+# Change it together with the weights (RELEASING.md); empty would mean the latest commit.
+DEFAULT_REVISION = "9ffa238fc56a6bde7d0a100c05dcfbeeb7a3a1eb"
 MIN_INPUT_TOKENS = 0  # inputs at or under this many tokens come back unchanged ('short'); 0 = compress everything
 # (owner 2026-12-26: the earlier 300 was a judgement call with no measurement behind it)
 
@@ -133,8 +131,8 @@ class Tamis:
             from ._model import Encoder
             path, revision = resolve_model(model, revision)
             if not path:
-                raise ValueError("no model given: pass a model folder, e.g. Tamis('/path/to/model'), or set "
-                                 "TAMIS_MODEL (the default weights are not published yet)")
+                raise ValueError("no model given: pass a model folder or Hugging Face id, e.g. "
+                                 "Tamis('/path/to/model'), or set TAMIS_MODEL")
             encoder = Encoder(path, device=device, revision=revision)
         self.encoder = encoder
         self.count = token_counter(tokenizer) if tokenizer is not None else self._encoder_count
