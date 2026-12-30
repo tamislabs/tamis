@@ -125,16 +125,22 @@ One `Tamis` runs model passes in `compress()`: give each thread its own, or shar
 comes back unchanged) work on `Tamis(...)` and on `compress(...)` alike.
 
 **When nothing is relevant.** Every result carries `out.relevance`, from 0 to 1: the model's score for the best
-sentence in the input. Under 0.5, the model found nothing the question needs. Pass `min_relevance=0.5` to get an
-empty result (`out.text == ""`, `out.kept_tokens == 0`) in that case instead of a full budget of the least bad
-sentences; your app can then answer "not found" or search again. With `min_relevance` set, every input is scored,
-also ones that are short or already fit the budget. The 0.5 point comes from training (the model learned to weigh
-each sentence against a fixed "nothing here" option); it was not tuned on any test data.
+sentence in the input. `out.relevant` says whether it reaches 0.5, the model's own "nothing here" point, learned in
+training and not tuned on any test data. Pass `min_relevance=0.5` to get an empty result (`out.text == ""`,
+`out.kept_tokens == 0`) below that point instead of a full budget of the least bad sentences; your app can then answer
+"not found" or search again. With `min_relevance` set, every input is scored, also ones that are short or already fit
+the budget.
+
+It is off by default because it also drops some inputs that do hold the answer. On 15-passage retrieval pools with
+questions written after training (846 with the answer, 615 with it removed that a reader could not answer), 0.5 caught
+76% of the inputs without an answer and dropped 10% of those with one: 4% of questions as written, 22% of questions
+reworded to share few words with the evidence. As a score it separates the two far better than the gte reranker's
+best-sentence score (AUROC 0.92 vs 0.81). Measure the trade-off on your own data before you rely on it.
 
 ```python
 out = tamis.compress(question, passages, ratio=10)
 if not out.relevant:
-    ...  # nothing in the passages answers the question
+    ...  # the model found nothing the question needs
 ```
 
 **LangChain.** `pip install "tamis[langchain]"`
