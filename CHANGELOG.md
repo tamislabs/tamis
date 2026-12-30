@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-30)
 
 First public release. Python 3.10 to 3.13 (3.9 is past its end of life and is not supported).
 

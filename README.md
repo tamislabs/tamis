@@ -21,7 +21,7 @@ from your text, so your LLM reads a tenth of the tokens and nothing is reworded 
 </p>
 
 ```bash
-pip install git+https://github.com/tamislabs/tamis   # pre-release; `pip install tamis` once it is on PyPI
+pip install tamis
 ```
 
 On Linux without a GPU, install the CPU-only PyTorch build first. It skips about 2 GB of CUDA libraries:
@@ -137,7 +137,7 @@ if not out.relevant:
     ...  # nothing in the passages answers the question
 ```
 
-**LangChain.** `pip install "tamis[langchain]"` (or `pip install langchain-tamis`)
+**LangChain.** `pip install "tamis[langchain]"`
 
 ```python
 from tamis.integrations.langchain import TamisRetriever

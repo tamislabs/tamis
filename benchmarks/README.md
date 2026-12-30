@@ -15,8 +15,8 @@ Mac with `mlx-lm` installed it runs through MLX, as the paper's runs did; elsewh
 ## LongBench
 
 ```bash
-pip install git+https://github.com/tamislabs/tamis huggingface_hub mlx-lm        # Mac
-pip install git+https://github.com/tamislabs/tamis huggingface_hub transformers  # elsewhere
+pip install tamis huggingface_hub mlx-lm        # Mac
+pip install tamis huggingface_hub transformers  # elsewhere
 python benchmarks/longbench.py                    # Tamis at 2,000 tokens and at 10x
 python benchmarks/longbench.py --arms tamis@2000t,tamis@10x,full,none
 ```

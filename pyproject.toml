@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tamis"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Question-aware, extractive context compression for LLMs"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,7 +13,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 keywords = ["llm", "rag", "context compression", "prompt compression", "retrieval", "agents"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Operating System :: OS Independent",
@@ -26,7 +26,7 @@ classifiers = [
     "Topic :: Text Processing",
 ]
 
-# TBD before release: add "Paper" (arXiv) and "Homepage" (site domain) once they exist.
+# Add "Paper" (arXiv) and "Homepage" (site domain) in a later release, once they exist.
 [project.urls]
 Repository = "https://github.com/tamislabs/tamis"
 Issues = "https://github.com/tamislabs/tamis/issues"

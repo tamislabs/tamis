@@ -1,6 +1,6 @@
 """Reproduce the paper's LongBench numbers for Tamis (appendix, "LongBench").
 
-    pip install git+https://github.com/tamislabs/tamis huggingface_hub mlx-lm    # Mac; elsewhere transformers, not mlx-lm
+    pip install tamis huggingface_hub mlx-lm    # Mac; elsewhere transformers, not mlx-lm
     python benchmarks/longbench.py                  # Tamis at 2,000 tokens and at 10x (about an hour on a laptop GPU)
     python benchmarks/longbench.py --arms tamis@2000t,tamis@10x,full,none --out lb_results.jsonl
 
