@@ -88,6 +88,11 @@ itself, about 3% of the tokens, the two tie. On 419 questions reworded to share 
 ties Comp-H at 10× (93.6 vs 91.9, not significant) and keeps all the evidence more often (98.1% vs 93.3%). More in
 the [model card](https://huggingface.co/tamislabs/tamis); a paper is in preparation.
 
+The test questions above are not public. To check Tamis yourself,
+[benchmarks/](https://github.com/tamislabs/tamis/tree/main/benchmarks) has scripts that rerun our LongBench numbers
+(the same answers on all 300 questions in our check) and score Tamis, or any compressor you add, on your own
+questions the way ours were scored.
+
 ## Use it your way
 
 **Retrieval pipelines.** Pass what your retriever returned, best first: strings, `{"title": ..., "text": ...}` dicts,
