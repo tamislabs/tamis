@@ -148,6 +148,33 @@ if not out.relevant:
     ...  # the model found nothing the question needs
 ```
 
+**What was left out.** `out.spans` marks every kept piece, so everything else is what was left out. This helper
+returns those ranges of your text, for example to show the cut text greyed out, or to send the text around a kept piece
+when your app needs more of it:
+
+```python
+def left_out(out, texts):
+    """(passage, start, end) ranges of your passages' text that the kept text leaves out."""
+    kept = {}
+    for p, s, e in out.spans:
+        if s >= 0:                        # (p, -1, -1) is a title kept in front
+            kept.setdefault(p, []).append((s, e))
+    gaps = []
+    for p, text in enumerate(texts):
+        pos = 0
+        for s, e in sorted(kept.get(p, [])):
+            if s > pos:
+                gaps.append((p, pos, s))
+            pos = max(pos, e)
+        if pos < len(text):
+            gaps.append((p, pos, len(text)))
+    return gaps
+```
+
+`texts` is each passage's text as you passed it (for dicts and documents, the text without the title). Kept and
+left-out ranges never overlap and together cover every passage exactly; some left-out ranges are only the space
+between two kept pieces.
+
 **LangChain.** `pip install "tamis[langchain]"`
 
 ```python

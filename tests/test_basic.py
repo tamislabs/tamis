@@ -51,10 +51,15 @@ def pieces(block):
 
 
 def check_spans(out, texts):
-    """Every span is a verbatim range of the caller's text and appears in that passage's kept text."""
+    """Every span is a verbatim range of the caller's text and appears in that passage's kept text; spans of one
+    passage never overlap, so kept and left-out ranges rebuild it exactly (README: "What was left out")."""
     for p, s, e in out.spans:
         if s >= 0:
             assert texts[p][s:e] in out.passages[p], (p, texts[p][s:e])
+    for p, text in enumerate(texts):
+        mine = sorted((s, e) for q, s, e in out.spans if q == p and s >= 0)
+        assert all(a[1] <= b[0] for a, b in zip(mine, mine[1:])), (p, mine)
+        assert all(0 <= s < e <= len(text) for s, e in mine), (p, mine)
 
 
 # ---------------------------------------------------------------- selection core
