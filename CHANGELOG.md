@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README links to repository files are absolute, so they also work on the PyPI page.
+
 ## 0.1.0 (2026-12-30)
 
 First public release. Python 3.10 to 3.13 (3.9 is past its end of life and is not supported).

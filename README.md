@@ -9,7 +9,7 @@
 [![Downloads](https://img.shields.io/pypi/dm/tamis)](https://pypistats.org/packages/tamis)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-tamislabs%2Ftamis-yellow)](https://huggingface.co/tamislabs/tamis)
 <!-- arXiv badge once the paper has an id: [![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b)](https://arxiv.org/abs/XXXX.XXXXX) -->
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/tamislabs/tamis/blob/main/LICENSE)
 
 **Question-aware, extractive context compression for LLMs.**
 
@@ -38,7 +38,7 @@ That's it. No API key, nothing leaves your machine, and the model (one 149M-para
 first use, then loaded from the Hugging Face cache.
 
 From eight help-centre articles (600 tokens), at `ratio=5` Tamis keeps 118 tokens
-([examples/quickstart.py](examples/quickstart.py)):
+([examples/quickstart.py](https://github.com/tamislabs/tamis/blob/main/examples/quickstart.py)):
 
 ```text
 Plans and pricing: Larkspur Notes has three plans. … Team costs $12 per seat a month, billed annually only, and adds shared notebooks,
@@ -237,12 +237,12 @@ pytest tests/test_basic.py      # a stand-in scorer: no model download
 TAMIS_TEST_MODEL=tamislabs/tamis pytest tests/test_real_model.py   # the real weights: hash, scores, a compression
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/tamislabs/tamis/blob/main/CONTRIBUTING.md). Security reports: [SECURITY.md](https://github.com/tamislabs/tamis/blob/main/SECURITY.md).
 
 ## Citation
 
 A paper is in preparation; a citation will be added when it is on arXiv. Until then, GitHub's "Cite this repository"
-uses [CITATION.cff](CITATION.cff).
+uses [CITATION.cff](https://github.com/tamislabs/tamis/blob/main/CITATION.cff).
 
 ## License
 
