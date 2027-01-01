@@ -1,0 +1,96 @@
+name: release-adapters
+
+# Publishes one adapter package to PyPI when a GitHub release with its tag is published, with PyPI trusted publishing
+# (no API token stored here). The tag names the package and its version:
+#   langchain-tamis-v0.1.0                  -> integrations/langchain-tamis
+#   llama-index-postprocessor-tamis-v0.1.0  -> integrations/llama-index-postprocessor-tamis
+# Tamis itself uses tags like v0.1.0 and release.yml.
+# One-time setup before each adapter's first release, by the maintainer:
+#   On PyPI -> Your account -> Publishing -> "Add a new pending publisher": PyPI project name = the package name above,
+#   owner tamislabs, repository tamis, workflow release-adapters.yml, environment pypi. (The pypi environment with a
+#   required reviewer is the one release.yml already uses.)
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    if: startsWith(github.event.release.tag_name, 'langchain-tamis-v') || startsWith(github.event.release.tag_name, 'llama-index-postprocessor-tamis-v')
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.pick.outputs.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pick the package from the tag and check that the tag matches its version
+        id: pick
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python - <<'PY'
+          import os, sys, tomllib
+          tag = os.environ["TAG"]
+          pkg = next((p for p in ("llama-index-postprocessor-tamis", "langchain-tamis") if tag.startswith(p + "-v")), None)
+          if pkg is None:
+              sys.exit(f"tag {tag} names no adapter package")
+          version = tomllib.load(open(f"integrations/{pkg}/pyproject.toml", "rb"))["project"]["version"]
+          if tag != f"{pkg}-v{version}":
+              sys.exit(f"tag {tag} does not match {pkg} version {version} (expected {pkg}-v{version})")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"package={pkg}\n")
+          PY
+      - name: Build the sdist and wheel
+        working-directory: integrations/${{ steps.pick.outputs.package }}
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: integrations/${{ steps.pick.outputs.package }}/dist/
+
+  test-wheel:
+    # Install the built wheel with tamis from PyPI (what users get), and run the adapter's tests against it from an
+    # empty folder, so the source tree is not imported by mistake. Stand-in scorer: no model download.
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Install the wheel, tamis from PyPI and CPU-only torch
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install dist/*.whl pytest
+      - name: Run the adapter's tests against the installed wheel
+        run: |
+          mkdir empty && cd empty
+          pytest ../integrations/${{ needs.build.outputs.package }}/tests -q -p no:cacheprovider --import-mode=importlib
+
+  publish:
+    needs: [build, test-wheel]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/${{ needs.build.outputs.package }}/
+    permissions:
+      id-token: write   # for trusted publishing; nothing else
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

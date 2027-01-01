@@ -4,20 +4,26 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "langchain-tamis"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "LangChain integration for Tamis: question-aware, extractive compression of retrieved documents"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["tamis>=0.1.0.dev0", "langchain-core>=0.3,<2"]
+dependencies = ["tamis>=0.1.0,<0.2", "langchain-core>=0.3,<2"]
 keywords = ["langchain", "rag", "retriever", "reranker", "context compression", "prompt compression"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
+
+[project.urls]
+Repository = "https://github.com/tamislabs/tamis"
+Issues = "https://github.com/tamislabs/tamis/issues"
+Changelog = "https://github.com/tamislabs/tamis/blob/main/integrations/langchain-tamis/CHANGELOG.md"
+Model = "https://huggingface.co/tamislabs/tamis"
 
 [project.optional-dependencies]
 test = ["pytest>=7"]

@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llama-index-postprocessor-tamis"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "LlamaIndex node postprocessor for Tamis: question-aware, extractive compression of retrieved nodes"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["tamis>=0.1.0.dev0", "llama-index-core>=0.12,<0.15"]
+dependencies = ["tamis>=0.1.0,<0.2", "llama-index-core>=0.12,<0.15"]
 keywords = ["llama-index", "llamaindex", "rag", "node postprocessor", "context compression", "prompt compression"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -21,6 +21,8 @@ classifiers = [
 
 [project.urls]
 Repository = "https://github.com/tamislabs/tamis"
+Issues = "https://github.com/tamislabs/tamis/issues"
+Changelog = "https://github.com/tamislabs/tamis/blob/main/integrations/llama-index-postprocessor-tamis/CHANGELOG.md"
 Model = "https://huggingface.co/tamislabs/tamis"
 
 [project.optional-dependencies]

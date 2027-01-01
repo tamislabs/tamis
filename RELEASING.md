@@ -49,6 +49,16 @@ uploading new weights changes nothing for installed versions.
 
 ## Adapters
 
-`langchain-tamis` and `llama-index-postprocessor-tamis` are separate packages with their own versions. They have no
-release workflow yet: copy this one into their repos (or folders) before their first upload. Release them after
-`tamis` when they need a newer `tamis`, and raise their `tamis>=` lower bound then.
+`langchain-tamis` and `llama-index-postprocessor-tamis` (in `integrations/`) are separate packages with their own
+versions and changelogs. They re-export `tamis.integrations`, so most fixes ship in `tamis` itself; release an adapter
+when its own files change or when it needs a newer `tamis` (raise its `tamis>=` lower bound then).
+
+1. One-time, before an adapter's first upload: on PyPI add a pending trusted publisher for the package name, owner
+   `tamislabs`, repository `tamis`, workflow `release-adapters.yml`, environment `pypi`.
+2. Bump `version` in the adapter's `pyproject.toml` and add the release to its `CHANGELOG.md`.
+3. Commit and push. Run Actions → tests → Run workflow on `main` (the `adapters` job tests both against this commit).
+4. When it is green, publish a GitHub release with a tag named after the package and version, for example
+   `langchain-tamis-v0.1.0` or `llama-index-postprocessor-tamis-v0.1.0` (these tags skip `release.yml`). The
+   `release-adapters.yml` workflow checks the tag against the version, builds, installs the wheel with `tamis` from
+   PyPI, runs the adapter's tests on Python 3.10 and 3.13, and waits for your approval before uploading.
+5. After the upload, `pip install <package>` in a fresh environment and run the adapter README's example.

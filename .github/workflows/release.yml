@@ -7,6 +7,8 @@ name: release
 #   2. On GitHub, Settings -> Environments -> new environment "pypi" with a required reviewer, so every upload
 #      waits for a maintainer's approval.
 # The release tag must match the package version: tag v0.1.0 for version = "0.1.0" in pyproject.toml.
+# Releases of the adapter packages (tags langchain-tamis-v*, llama-index-postprocessor-tamis-v*) skip this workflow
+# and run release-adapters.yml instead.
 
 on:
   release:
@@ -14,6 +16,7 @@ on:
 
 jobs:
   build:
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
