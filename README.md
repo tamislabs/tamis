@@ -235,6 +235,10 @@ The query is what the agent is doing (the task, or its last step). Tamis was tra
 coding-agent runs, but it has not been tested on held-out repositories or end to end in an agent yet. Treat this
 use as experimental: the `"tool"` key's behaviour may change in a minor release.
 
+Other tools work without a query: [rtk](https://github.com/rtk-ai/rtk) filters shell output with fixed rules per
+command, and [Headroom](https://github.com/headroomlabs-ai/headroom) routes content by type and can give back the
+originals. If you compare them with Tamis on agent work, compare the cost per solved task, not only the tokens removed.
+
 ## How it works
 
 1. **Read together.** One encoder reads the question and all passages side by side (up to 4,096 tokens per window,
