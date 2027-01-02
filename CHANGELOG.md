@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Selection no longer adjusts the model's scores. Three hand-set rules are gone: a bonus for rare question words
+  found as they are, a small penalty for later passages, and a penalty for assistant turns when the question is about
+  the user. A unit now scores as its best word does. Reader accuracy was checked with and without the rules before
+  removing them, and the numbers in this README are being re-measured with the new default.
 - Inline code spans (text between a pair of backticks on one line) are never cut: a kept piece that starts or
   ends inside one now shows the whole span. On both test sets this showed no loss in reader accuracy, and every
   hand-checked span came out whole.

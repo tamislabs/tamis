@@ -1,5 +1,6 @@
 """Tests that need no model: selection, rendering, budgets, inputs, spans and the API, with a stand-in encoder."""
 import json
+import re
 from types import SimpleNamespace
 
 import numpy as np
@@ -9,7 +10,24 @@ import pytest
 from tamis import CompressResult, Tamis, token_counter
 from tamis._inputs import Layout, chunk_ranges
 from tamis._select import compress_scored, count_blocks
-from tamis._text import content_words, item_sentences
+from tamis._text import STOP, item_sentences
+
+CONTENT = re.compile(r"[^\W_](?:[^\W_]|['-])*")
+
+
+def content_words(text):
+    """Lower-cased content words with a crude suffix strip: the lexical stand-in encoders below score by overlap."""
+    out = set()
+    for w in CONTENT.findall(text):
+        w = w.lower()
+        if w in STOP or len(w) < 2:
+            continue
+        for suf in ("ing", "ed", "es", "s"):
+            if len(w) > len(suf) + 2 and w.endswith(suf):
+                w = w[: -len(suf)]
+                break
+        out.add(w)
+    return out
 
 WORDS = lambda s: len(s.split())  # noqa: E731  a simple token counter for tests
 
@@ -67,7 +85,7 @@ def check_spans(out, texts):
 
 def test_kept_text_is_verbatim():
     items = [P1, P2, P3]
-    kept, spans = compress_scored(Q, items, FakeEncoder().scores(Q, items), 20, WORDS)
+    kept, spans = compress_scored(items, FakeEncoder().scores(Q, items), 20, WORDS)
     assert any(kept)
     for item, block in zip(items, kept):
         for p in pieces(block):
@@ -80,18 +98,18 @@ def test_budget_is_respected():
     items = [P1, P2, P3]
     scores = FakeEncoder().scores(Q, items)
     for budget in (8, 15, 30, 60):
-        kept, _ = compress_scored(Q, items, scores, budget, WORDS)
+        kept, _ = compress_scored(items, scores, budget, WORDS)
         assert count_blocks(kept, WORDS) <= budget
 
 
 def test_title_is_put_in_front():
-    kept, _ = compress_scored(Q, [P1], FakeEncoder().scores(Q, [P1]), 15, WORDS)
+    kept, _ = compress_scored([P1], FakeEncoder().scores(Q, [P1]), 15, WORDS)
     assert kept[0].startswith("Velvet Owls: Harbour Lights Live:")
 
 
 def test_relevant_passage_wins():
     items = [P3, P1]
-    kept, _ = compress_scored(Q, items, FakeEncoder().scores(Q, items), 12, WORDS)
+    kept, _ = compress_scored(items, FakeEncoder().scores(Q, items), 12, WORDS)
     assert "encore" in kept[1]  # the stand-in scores whole sentences, so which words of it fit is not tested here
     assert "rained" not in kept[0]
 
@@ -372,7 +390,7 @@ TOOL_OUT = "\n".join([
 def test_inline_code_is_never_cut():
     from tamis._select import prepare, render
     item = "Fix: call `parse_amount(text, strict=True)` before saving the invoice. Then `retry` it."
-    recs = prepare("Which function parses the amount?", [item], [np.ones(len(item))])
+    recs = prepare([item], [np.ones(len(item))])
     by_sent = {}
     for r in recs:
         by_sent.setdefault((r["item"], r["sent"]), []).append(r)
@@ -617,4 +635,5 @@ def test_cli_min_relevance(monkeypatch, tmp_path, capsys):
     assert d["text"] == "" and d["relevant"] is False and d["kept_tokens"] == 0
     assert cli.main(["-q", Q, "--min-relevance", "0.5", "--stats"] + files) == 0
     io = capsys.readouterr()
-    assert "encore" in io.out and "relevance" in io.err
+    # the stand-in scores whole sentences, so at this budget the first units of the encore sentence are kept
+    assert "Harbour Lights Live: Owls performed" in io.out and "relevance" in io.err

@@ -1,36 +1,28 @@
 """Selection: from per-character scores to the kept text, within a token budget.
 
 Word records carry a z-scored relatedness; every sentence is cut into word units (up to 4 content words plus the glue
-words before them); units are ranked by their best word, plus a bonus for rare question words found as they are,
-minus a small penalty for later passages. The best units are kept until the budget is used, then rendered verbatim
+words before them); units are ranked by their best word's score alone. The best units are kept until the budget is
+used (ties: earlier passage first), then rendered verbatim
 with the passage's title in front and ' … ' between pieces that are not adjacent. A kept piece that would start or end
 inside an inline code span (`like_this()`) is widened to the whole span.
 
 Tool outputs (passages under a "[Tool output: <tool>]" header line) are selected in whole lines instead: each line is
-one candidate, ranked by its best content word plus the bonus of its LINE_EXACT_MAX rarest question words found as
-they are, and rendered with its indentation, under the header, with a "…" line where lines were left out.
+one candidate, ranked by its best content word, and rendered with its indentation, under the header, with a "…" line
+where lines were left out.
 """
-import math
 import re
 
 import numpy as np
 
-from ._text import (TOOL_HEADER, UNIT_NEG, WORD, content_words, header_of, is_content, item_lines, item_sentences,
-                    perspective, stem, tool_item)
+from ._text import TOOL_HEADER, UNIT_NEG, WORD, header_of, is_content, item_lines, item_sentences, tool_item
 
-# the evaluated settings
-RHO = 5.0           # rank prior: a unit in passage i loses log(1 + i / RHO)
-EXACT_BONUS = 1.0   # per question word found as it is, weighted by its rarity across the passages
-ALPHA = 0.2         # for questions about the user (I / my / me), units in assistant turns score + log(ALPHA)
-LINE_EXACT_MAX = 4  # tool outputs: the exact-match bonus of at most this many distinct question words per line
 CLOSE_MARKS = set(".,;:!?)]}\"'’”%")
 OPEN_MARKS = set("([{\"'‘“")
 CODE_SPAN = re.compile(r"`[^`\n]{1,200}`")  # an inline code span: a backtick pair on one line, 1-200 characters inside
 
 
-def prepare(question, items, scores):
+def prepare(items, scores):
     """Word records per passage with z-scored relatedness. scores: one per-character float array per passage."""
-    q_stems = content_words(question)
     recs = []
     for i, (item, sc) in enumerate(zip(items, scores)):
         for si, (role, s, e) in enumerate(item_sentences(item)):
@@ -39,15 +31,7 @@ def prepare(question, items, scores):
                 seg = sc[m.start():m.end()]
                 val = np.nanmax(seg) if np.any(~np.isnan(seg)) else np.nan
                 recs.append({"item": i, "sent": si, "role": role, "start": m.start(), "end": m.end(), "w": w,
-                             "content": is_content(w), "raw": val, "exact": is_content(w) and stem(w) in q_stems})
-    # context rarity: in how many passages does a content stem occur
-    df = {}
-    for i in range(len(items)):
-        for st in {stem(r["w"]) for r in recs if r["item"] == i and r["content"]}:
-            df[st] = df.get(st, 0) + 1
-    n = max(len(items), 1)
-    for r in recs:
-        r["idf"] = float(np.log((n + 1) / (df.get(stem(r["w"]), 0) + 0.5)) / np.log((n + 1) / 1.5)) if r["content"] else 0.0
+                             "content": is_content(w), "raw": val})
     vals = np.array([r["raw"] for r in recs if r["content"] and not np.isnan(r["raw"])])
     mu, sd = (vals.mean(), vals.std() + 1e-9) if len(vals) > 1 else (0.0, 1.0)
     for r in recs:
@@ -85,27 +69,21 @@ def sentence_units(item, words):
             for n, g in enumerate(groups)]
 
 
-def select(question, items, recs, budget_words, header=True, punct=True, whole=True, code=True):
+def select(items, recs, budget_words, header=True, punct=True, whole=True, code=True):
     """(kept text per passage ('' if nothing kept), source spans) for an inner budget of `budget_words` words of units."""
     by_sent = {}
     for r in recs:
         by_sent.setdefault((r["item"], r["sent"]), []).append(r)
-    self_q = ALPHA != 1.0 and perspective(question) == "self"
     units = []
     for (i, si), words in by_sent.items():
         if tool_item(items[i]):  # a tool output: whole lines; its header line is shown by render, never a candidate
             if si == 0:
                 continue
             zs = [r["z"] for r in words if r["content"]] or [r["z"] for r in words]
-            ex = sorted({stem(r["w"]): r["idf"] for r in words if r["exact"]}.values(), reverse=True)[:LINE_EXACT_MAX]
-            units.append((max(zs) + EXACT_BONUS * sum(ex) - math.log1p(i / RHO), i, si, 0, len(words) - 1))
+            units.append((max(zs), i, si, 0, len(words) - 1))
             continue
         for lo, hi, g in sentence_units(items[i], words):
-            score = max(words[k]["z"] for k in g) + sum(EXACT_BONUS * words[k]["idf"] for k in g if words[k]["exact"])
-            score -= math.log1p(i / RHO)
-            if self_q and words[g[0]]["role"] == "assistant":
-                score += math.log(ALPHA)
-            units.append((score, i, si, lo, hi))
+            units.append((max(words[k]["z"] for k in g), i, si, lo, hi))
     units.sort(key=lambda c: (-c[0], c[1], c[2], c[3]))
     chosen, used = {}, 0
     for _, i, si, lo, hi in units:
@@ -232,14 +210,14 @@ def fit(make, budget, lo, hi, count, steps=14):
     return top if count_blocks(top[0], count) <= budget else best
 
 
-def compress_scored(question, items, scores, budget_tokens, count, finish=None):
+def compress_scored(items, scores, budget_tokens, count, finish=None):
     """(kept text per passage, spans) within `budget_tokens` (as `count` measures them), from per-character scores.
     finish(blocks, spans) -> (blocks, spans) maps the output before it is counted (e.g. back to the caller's passages)."""
-    recs = prepare(question, items, [np.asarray(s).astype("float64") for s in scores])
+    recs = prepare(items, [np.asarray(s).astype("float64") for s in scores])
     total = sum(len(x.split()) for x in items)
 
     def make(b):
-        blocks, spans = select(question, items, recs, max(1, int(b)))
+        blocks, spans = select(items, recs, max(1, int(b)))
         blocks = [x or "" for x in blocks]
         return finish(blocks, spans) if finish else (blocks, spans)
     return fit(make, budget_tokens, 1, total, count)

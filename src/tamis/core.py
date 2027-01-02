@@ -221,7 +221,7 @@ class Tamis:
                 return unchanged("fits")
             if full <= self.min_input_tokens:
                 return unchanged("short")
-            kept, spans = compress_scored(question, lay.items, scores, budget, self.count, finish=lay.finish)
+            kept, spans = compress_scored(lay.items, scores, budget, self.count, finish=lay.finish)
         except Exception as e:  # noqa: BLE001 - fail open by design
             if not self.fail_open:
                 raise

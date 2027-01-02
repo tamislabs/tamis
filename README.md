@@ -244,8 +244,8 @@ originals. If you compare them with Tamis on agent work, compare the cost per so
 1. **Read together.** One encoder reads the question and all passages side by side (up to 4,096 tokens per window,
    more windows for longer inputs). Every word gets a score, and every sentence gets one.
 2. **Pick word units.** Each sentence is cut into short units (a few content words with the small words around them).
-   The best units are kept until the budget is used; rare question words found as they are count extra, and later
-   passages count a little less.
+   Each unit scores as its best word does, and the best units are kept until the budget is used. No hand-set rules
+   adjust the scores: what gets kept is the model's call.
 3. **Show them verbatim.** Kept units appear as written, with their punctuation and the passage title in front;
    inline code in backticks (`like_this()`) is kept whole, never cut in the middle.
 

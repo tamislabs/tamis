@@ -1,11 +1,11 @@
-"""Text rules: words, sentences, headers and question words.
+"""Text rules: words, sentences and headers.
 
 These are the exact rules the evaluated model used, with today's defaults fixed (unicode words, a sentence break after
 citation marks, abbreviation-aware sentence splitting, 'Title:' headers, glued word units).
 """
 import re
 
-# ---------------------------------------------------------------- question words
+# ---------------------------------------------------------------- stop words
 
 STOP = set("""a about above after again against all am an and any are as at be because been before being below between both
 but by can could did do does doing down during each few for from further had has have having he her here hers herself him
@@ -13,22 +13,6 @@ himself his how i if in into is it its itself just me more most my myself no nor
 ours ourselves out over own same she should so some such than that the their theirs them themselves then there these they
 this those through to too under until up very was we were what when where which while who whom why will with would you
 your yours yourself yourselves also get got currently many much ever""".split())
-ASSISTANT_DIRECTED = re.compile(r"\b(you|your|yours)\b|\bour\s+(previous|last|earlier|past)\s+(conversation|chat|discussion)"
-                                r"|\bwe\s+(discussed|talked|chatted|spoke)\b", re.I)
-CONTENT = re.compile(r"[^\W_](?:[^\W_]|['-])*")
-
-
-def stem(w):
-    w = w.lower()
-    for suf in ("ing", "ed", "es", "s"):
-        if len(w) > len(suf) + 2 and w.endswith(suf):
-            return w[: -len(suf)]
-    return w
-
-
-def content_words(text):
-    return {stem(w) for w in CONTENT.findall(text) if w.lower() not in STOP and len(w) > 1}
-
 
 # ---------------------------------------------------------------- words and sentences
 
@@ -52,7 +36,6 @@ NEG = set("not never no n't nothing none nobody neither cannot".split())
 DET = set("a an the my your his her our their its this that these those some any each every".split())
 FUNC = STOP | PREP | CONJ | RELPRON | DET | set("user assistant i'm i've i'd i'll it's that's there's".split())
 UNIT_NEG = NEG | {"without"}  # negations count as content in word units
-SELF_Q = re.compile(r"\b(i|my|me|mine|myself|i'm|i've|i'd)\b", re.I)
 
 
 def is_number(w):
@@ -138,7 +121,3 @@ def sentences_in(item, a, b):
     """(start, end, role) of the non-blank sentences of item[a:b]."""
     return [(s, e, role) for role, s, e in item_sentences(item) if s >= a and e <= b and item[s:e].strip()]
 
-
-def perspective(question):
-    """'self' when the question is about the user (I/my/me) and does not address the assistant; else 'other'."""
-    return "self" if SELF_Q.search(question) and not ASSISTANT_DIRECTED.search(question) else "other"
