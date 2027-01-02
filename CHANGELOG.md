@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Inline code spans (text between a pair of backticks on one line) are never cut: a kept piece that starts or
+  ends inside one now shows the whole span. On both test sets this showed no loss in reader accuracy, and every
+  hand-checked span came out whole.
 - README links to repository files are absolute, so they also work on the PyPI page.
 
 ## 0.1.0 (2026-12-30)

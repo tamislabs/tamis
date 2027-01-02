@@ -3,7 +3,8 @@
 Word records carry a z-scored relatedness; every sentence is cut into word units (up to 4 content words plus the glue
 words before them); units are ranked by their best word, plus a bonus for rare question words found as they are,
 minus a small penalty for later passages. The best units are kept until the budget is used, then rendered verbatim
-with the passage's title in front and ' … ' between pieces that are not adjacent.
+with the passage's title in front and ' … ' between pieces that are not adjacent. A kept piece that would start or end
+inside an inline code span (`like_this()`) is widened to the whole span.
 
 Tool outputs (passages under a "[Tool output: <tool>]" header line) are selected in whole lines instead: each line is
 one candidate, ranked by its best content word plus the bonus of its LINE_EXACT_MAX rarest question words found as
@@ -24,6 +25,7 @@ ALPHA = 0.2         # for questions about the user (I / my / me), units in assis
 LINE_EXACT_MAX = 4  # tool outputs: the exact-match bonus of at most this many distinct question words per line
 CLOSE_MARKS = set(".,;:!?)]}\"'’”%")
 OPEN_MARKS = set("([{\"'‘“")
+CODE_SPAN = re.compile(r"`[^`\n]{1,200}`")  # an inline code span: a backtick pair on one line, 1-200 characters inside
 
 
 def prepare(question, items, scores):
@@ -83,7 +85,7 @@ def sentence_units(item, words):
             for n, g in enumerate(groups)]
 
 
-def select(question, items, recs, budget_words, header=True, punct=True, whole=True):
+def select(question, items, recs, budget_words, header=True, punct=True, whole=True, code=True):
     """(kept text per passage ('' if nothing kept), source spans) for an inner budget of `budget_words` words of units."""
     by_sent = {}
     for r in recs:
@@ -116,7 +118,7 @@ def select(question, items, recs, budget_words, header=True, punct=True, whole=T
             continue
         ranges.append([lo, hi])
         used += new
-    return render(items, by_sent, chosen, header=header, punct=punct, whole=whole)
+    return render(items, by_sent, chosen, header=header, punct=punct, whole=whole, code=code)
 
 
 def item_header(item):
@@ -131,13 +133,15 @@ def item_header(item):
     return None
 
 
-def render(items, by_sent, chosen, header=True, punct=True, whole=True):
+def render(items, by_sent, chosen, header=True, punct=True, whole=True, code=True):
     """(text per passage, spans) from chosen word ranges; spans are (passage, start, end) character ranges of the
     passages that the text quotes, in reading order (a title put in front is the span (passage, 0, title end)).
     header: kept text that does not begin at the passage's title gets the title in front.
     punct: pieces include the punctuation right around them, and pieces adjacent in the passage are joined by the
     passage's own whitespace instead of ' … '.
-    whole: kept text that starts inside the title shows the whole title instead of that part of it."""
+    whole: kept text that starts inside the title shows the whole title instead of that part of it.
+    code: a piece that starts or ends inside an inline code span is widened to the whole span, backticks included; a
+    part already shown by the previous piece is not repeated (tool-output lines are kept whole anyway)."""
     blocks, spans = [], []
     for i, item in enumerate(items):
         pieces, last_role, first_start, prev_end, text = [], None, None, None, ""
@@ -145,6 +149,7 @@ def render(items, by_sent, chosen, header=True, punct=True, whole=True):
         hw = item_header(item) if header and whole else None
         lines = item_lines(item) if tool_item(item) else None  # tool output: whole kept lines, joined by line breaks
         covered = None
+        spans_code = [(m.start(), m.end()) for m in CODE_SPAN.finditer(item)] if code else []
         for key in sorted(k for k in chosen if k[0] == i and chosen[k]):
             words = by_sent[key]
             merged = []
@@ -163,6 +168,16 @@ def render(items, by_sent, chosen, header=True, punct=True, whole=True):
                         s -= 1
                     while e < len(item) and item[e] in CLOSE_MARKS:
                         e += 1
+                if spans_code and not (lines is not None and a == 0 and b == len(words) - 1):
+                    for a0, b0 in spans_code:  # never cut inside an inline code span
+                        if a0 < s < b0:
+                            s = a0
+                        if a0 < e < b0:
+                            e = b0
+                    if prev_end is not None and s < prev_end:  # widened into the previous piece: not repeated
+                        s = prev_end
+                    if s >= e:
+                        continue
                 if hw and first_start is None and s < hw[0]:
                     s, e = 0, max(e, len(hw[1].rstrip()))
                     covered = e

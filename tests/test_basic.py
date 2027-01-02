@@ -1,5 +1,6 @@
 """Tests that need no model: selection, rendering, budgets, inputs, spans and the API, with a stand-in encoder."""
 import json
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -366,6 +367,29 @@ TOOL_OUT = "\n".join([
     "tests/test_parse.py::test_names PASSED",
     "========================= 1 failed, 2 passed in 0.12s ==========================",
 ])
+
+
+def test_inline_code_is_never_cut():
+    from tamis._select import prepare, render
+    item = "Fix: call `parse_amount(text, strict=True)` before saving the invoice. Then `retry` it."
+    recs = prepare("Which function parses the amount?", [item], [np.ones(len(item))])
+    by_sent = {}
+    for r in recs:
+        by_sent.setdefault((r["item"], r["sent"]), []).append(r)
+    words = [r["w"] for r in by_sent[(0, 0)]]
+    # keep only "parse amount" (the first words inside the code span) and "before" (right after it)
+    chosen = {(0, 0): [[words.index("parse"), words.index("amount")], [words.index("before"), words.index("before")]]}
+    cut, _ = render([item], by_sent, chosen, code=False)
+    blocks, spans = render([item], by_sent, chosen)
+    assert "`parse_amount(text, strict=True)`" not in cut[0]  # without the rule the span is cut
+    assert "`parse_amount(text, strict=True)` before" in blocks[0]  # whole span, and "before" is not repeated
+    assert blocks[0].count("parse_amount") == 1 and blocks[0].count("`") % 2 == 0
+    check_spans(SimpleNamespace(spans=spans, passages=blocks), [item])
+    t = tamis()
+    out = t.compress("Which function parses the amount?", [item, P3], target_tokens=6)
+    for line in out.text.split("\n"):
+        assert line.count("`") % 2 == 0, line  # no open code span in the public output either
+    check_spans(out, [item, P3])
 
 
 def test_tool_output_kept_in_whole_lines():

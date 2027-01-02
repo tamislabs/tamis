@@ -246,7 +246,8 @@ originals. If you compare them with Tamis on agent work, compare the cost per so
 2. **Pick word units.** Each sentence is cut into short units (a few content words with the small words around them).
    The best units are kept until the budget is used; rare question words found as they are count extra, and later
    passages count a little less.
-3. **Show them verbatim.** Kept units appear as written, with their punctuation and the passage title in front.
+3. **Show them verbatim.** Kept units appear as written, with their punctuation and the passage title in front;
+   inline code in backticks (`like_this()`) is kept whole, never cut in the middle.
 
 ## When to skip it
 
